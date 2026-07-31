@@ -1,0 +1,52 @@
+# Original query
+
+кто основал компанию?
+
+# Saved chunks (carried over)
+
+## chunk_id: d1 (saved in round 1)
+Reason: упоминает основателя компании
+Snippet:
+Первый сниппет
+вторая строка
+
+---
+## chunk_id: d2 (saved in round 1)
+Reason: bridges the founding date to the city
+Snippet:
+Second snippet
+
+---
+
+# Round history
+
+## Round 1
+Goal: initial decomposition of the query
+Covered concepts (declared in save): ['основатель', 'город']
+Unresolved concepts (declared in save): ['дата']
+Summary:
+ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss
+
+# Coverage state
+
+Covered overall: ['основатель', 'город']
+Still unresolved: ['дата']
+
+# Round 2 of 5
+
+## Goal set in round 1:
+gggggggggggggggggggggggggggggggggggggggg
+
+# Task
+
+Re-read saved chunks, coverage state, and the goal. Decide:
+
+1. **Is the goal still valid?** Adjust if new findings shifted priorities.
+2. **Do saved chunks already cover most of the query?** If yes, `finalize_ranking` now — don't burn a round for marginal gain.
+3. **Otherwise pursue unresolved concepts** with fresh angles. If a concept resisted 2+ rounds, evidence is likely not in the corpus — finalize honestly with it declared unresolved.
+
+Reminder: 5 is a ceiling, not a target.
+
+save_and_advance is available after 5+ searches this round. Use it only when fresh context would genuinely help close remaining concepts — if another round is unlikely to add evidence, finalize_ranking is the right call.
+
+Budget: 32K this round. At 75% search locks — `save_and_advance` or `finalize_ranking`.

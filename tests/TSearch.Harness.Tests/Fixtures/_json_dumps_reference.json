@@ -1,0 +1,95 @@
+[
+ {
+  "input": {
+   "a": 1,
+   "b": 2
+  },
+  "expected": "{\"a\": 1, \"b\": 2}"
+ },
+ {
+  "input": {
+   "nested": {
+    "x": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  "expected": "{\"nested\": {\"x\": [1, 2, 3]}}"
+ },
+ {
+  "input": {
+   "text": "кириллица без"
+  },
+  "expected": "{\"text\": \"кириллица без\"}"
+ },
+ {
+  "input": {
+   "escapes": "quote \" backslash \\ newline \n tab \t"
+  },
+  "expected": "{\"escapes\": \"quote \\\" backslash \\\\ newline \\n tab \\t\"}"
+ },
+ {
+  "input": {
+   "controls": "bell \b form \f carriage \r unit \u001f del "
+  },
+  "expected": "{\"controls\": \"bell \\b form \\f carriage \\r unit \\u001f del \"}"
+ },
+ {
+  "input": {
+   "floats": [
+    0.9,
+    1.0,
+    0.0,
+    0.9,
+    100000.0,
+    1e-05,
+    1e+20,
+    1e+16,
+    1000000000000000.0
+   ]
+  },
+  "expected": "{\"floats\": [0.9, 1.0, 0.0, 0.9, 100000.0, 1e-05, 1e+20, 1e+16, 1000000000000000.0]}"
+ },
+ {
+  "input": {
+   "empty": [],
+   "null": null,
+   "bool": true,
+   "nope": false
+  },
+  "expected": "{\"empty\": [], \"null\": null, \"bool\": true, \"nope\": false}"
+ },
+ {
+  "input": {
+   "emoji": "😀 ok",
+   "cjk": "漢字"
+  },
+  "expected": "{\"emoji\": \"😀 ok\", \"cjk\": \"漢字\"}"
+ },
+ {
+  "input": {
+   "deep": [
+    {
+     "k": [
+      [],
+      {},
+      ""
+     ]
+    }
+   ]
+  },
+  "expected": "{\"deep\": [{\"k\": [[], {}, \"\"]}]}"
+ },
+ {
+  "input": {
+   "ints": [
+    0,
+    -1,
+    12345678901234567890
+   ]
+  },
+  "expected": "{\"ints\": [0, -1, 12345678901234567890]}"
+ }
+]

@@ -1,0 +1,35 @@
+# Original query
+
+q
+
+# Saved chunks (carried over)
+
+_(no saved chunks yet)_
+
+# Round history
+
+_(empty)_
+
+# Coverage state
+
+Covered overall: []
+Still unresolved: []
+
+# Round 3 of 3
+
+## Goal set in round 2:
+_(no explicit goal carried)_
+
+# Task
+
+Re-read saved chunks, coverage state, and the goal. Decide:
+
+1. **Is the goal still valid?** Adjust if new findings shifted priorities.
+2. **Do saved chunks already cover most of the query?** If yes, `finalize_ranking` now — don't burn a round for marginal gain.
+3. **Otherwise pursue unresolved concepts** with fresh angles. If a concept resisted 2+ rounds, evidence is likely not in the corpus — finalize honestly with it declared unresolved.
+
+Reminder: 3 is a ceiling, not a target.
+
+Last round (3). save_and_advance is DISABLED — call finalize_ranking before the budget runs out. The harness does NOT reject finalize here even with many unresolved concepts — submit your best candidates with honest covered/unresolved declarations.
+
+Budget: 32K this round. At 75% search locks — `save_and_advance` or `finalize_ranking`.

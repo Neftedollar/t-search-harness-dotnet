@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TSearch.Harness/TSearch.Harness.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TSearch.Harness.Tests/TSearch.Harness.Tests.csproj" />
+  </Folder>
+</Solution>

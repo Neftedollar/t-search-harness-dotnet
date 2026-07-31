@@ -1,0 +1,20 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+*.nupkg
+*.snupkg
+
+# Test output
+[Tt]est[Rr]esults/
+coverage*.xml
+coverage*.json
+*.trx
+
+# Editors / OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
