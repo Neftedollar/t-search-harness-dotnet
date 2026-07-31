@@ -1,10 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using Microsoft.Extensions.AI;
 using TSearch.Harness.Internal;
-using YamlDotNet.RepresentationModel;
 
 namespace TSearch.Harness.Tools;
 
@@ -66,7 +64,7 @@ internal sealed class HarnessToolDeclaration(ToolSchema schema) : AIFunctionDecl
 }
 
 /// <summary>Loads the packaged tool schemas and fills their config-derived thresholds.</summary>
-public static partial class ToolSchemaLoader
+public static class ToolSchemaLoader
 {
     private const string ResourceName = "TSearch.Harness.Tools.schemas.yaml";
 
@@ -80,7 +78,7 @@ public static partial class ToolSchemaLoader
     public static Dictionary<string, ToolSchema> Load(AgentConfig config, string? path = null)
     {
         var yaml = path is null ? ReadPackagedYaml() : File.ReadAllText(path);
-        var root = ParseYamlToJson(yaml) as JsonObject
+        var root = YamlJson.Parse(yaml) as JsonObject
             ?? throw new InvalidOperationException("tool schemas must be a mapping of tool name to schema");
 
         var tokens = config.ToSchemaTokens();
@@ -144,90 +142,4 @@ public static partial class ToolSchemaLoader
         }
     }
 
-    /// <summary>
-    /// Parses YAML into JSON nodes, resolving plain scalars the way PyYAML's safe_load does so
-    /// that <c>default: 5</c> stays a number rather than becoming a string.
-    /// </summary>
-    private static JsonNode? ParseYamlToJson(string yaml)
-    {
-        var stream = new YamlStream();
-        stream.Load(new StringReader(yaml));
-        return stream.Documents.Count == 0 ? null : Convert(stream.Documents[0].RootNode);
-    }
-
-    private static JsonNode? Convert(YamlNode node)
-    {
-        switch (node)
-        {
-            case YamlMappingNode mapping:
-                var obj = new JsonObject();
-                foreach (var (key, value) in mapping.Children)
-                {
-                    obj[((YamlScalarNode)key).Value ?? string.Empty] = Convert(value);
-                }
-
-                return obj;
-
-            case YamlSequenceNode sequence:
-                var array = new JsonArray();
-                foreach (var item in sequence.Children)
-                {
-                    array.Add(Convert(item));
-                }
-
-                return array;
-
-            case YamlScalarNode scalar:
-                return ConvertScalar(scalar);
-
-            default:
-                throw new NotSupportedException($"unsupported YAML node {node.GetType()}");
-        }
-    }
-
-    private static JsonNode? ConvertScalar(YamlScalarNode scalar)
-    {
-        var text = scalar.Value ?? string.Empty;
-
-        // Quoted scalars are always strings; only plain ones get type resolution.
-        if (scalar.Style is not YamlDotNet.Core.ScalarStyle.Plain and not YamlDotNet.Core.ScalarStyle.Any)
-        {
-            return JsonValue.Create(text);
-        }
-
-        if (text.Length == 0 || text is "~" or "null" or "Null" or "NULL")
-        {
-            return null;
-        }
-
-        if (text is "true" or "True" or "TRUE")
-        {
-            return JsonValue.Create(true);
-        }
-
-        if (text is "false" or "False" or "FALSE")
-        {
-            return JsonValue.Create(false);
-        }
-
-        if (IntegerPattern().IsMatch(text) &&
-            long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var integer))
-        {
-            return JsonValue.Create(integer);
-        }
-
-        if (FloatPattern().IsMatch(text) &&
-            double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
-        {
-            return JsonValue.Create(number);
-        }
-
-        return JsonValue.Create(text);
-    }
-
-    [GeneratedRegex(@"^[-+]?[0-9]+$")]
-    private static partial Regex IntegerPattern();
-
-    [GeneratedRegex(@"^[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?$")]
-    private static partial Regex FloatPattern();
 }

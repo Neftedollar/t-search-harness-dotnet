@@ -17,7 +17,8 @@ contract, not an implementation detail**. That includes:
 
 Changing any of it changes the model's behavior — usually for the worse, and silently. If a string
 looks wrong, awkward, or like a typo, it is very likely intentional because upstream has it that
-way. Check `../t-search-harness` before "fixing" it.
+way. Check [the upstream source](https://github.com/turbo-llm/t-search-harness) before
+"fixing" it.
 
 Things that look like bugs but are not:
 
@@ -54,6 +55,11 @@ while the model reads something different. Please keep it that way.
 
 New behavior wants a test that would fail without it. Prefer exact-string assertions over
 `Contains` for anything the model reads.
+
+## Licensing
+
+By contributing you agree that your contributions are licensed under the Apache License 2.0, the
+same terms that cover this project.
 
 ## Style
 

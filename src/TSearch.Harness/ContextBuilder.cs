@@ -1,3 +1,7 @@
+// Portions of this file reproduce model-visible text from the t-search-harness project
+// (https://github.com/turbo-llm/t-search-harness), licensed under Apache-2.0. That text is the
+// operating point T-Search was trained against and must not be edited. See NOTICE.
+
 using System.Globalization;
 using System.Text;
 using TSearch.Harness.Internal;

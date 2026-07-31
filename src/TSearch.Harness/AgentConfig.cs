@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Reflection;
+using System.Text.Json;
 using System.Text.Json.Nodes;
-using YamlDotNet.Serialization;
-using YamlDotNet.Serialization.NamingConventions;
+using TSearch.Harness.Internal;
 
 namespace TSearch.Harness;
 
@@ -65,7 +65,8 @@ public sealed record AgentConfig
             : new Dictionary<string, object?>(value, StringComparer.Ordinal);
     } = EmptySamplingExtra;
 
-    private static readonly Dictionary<string, object?> EmptySamplingExtra = new(StringComparer.Ordinal);
+    private static readonly IReadOnlyDictionary<string, object?> EmptySamplingExtra =
+        new Dictionary<string, object?>(StringComparer.Ordinal).AsReadOnly();
 
     // ── round flow ──────────────────────────────────────────────────────────
 
@@ -170,12 +171,16 @@ public sealed record AgentConfig
     /// <summary>Loads an <see cref="AgentConfig"/> from YAML text. See <see cref="FromYaml(string)"/>.</summary>
     public static AgentConfig FromYamlText(string yaml)
     {
-        var parsed = new DeserializerBuilder()
-            .WithNamingConvention(NullNamingConvention.Instance)
-            .Build()
-            .Deserialize<Dictionary<string, object?>>(yaml) ?? [];
+        var values = new Dictionary<string, object?>(StringComparer.Ordinal);
+        if (YamlJson.Parse(yaml) is JsonObject parsed)
+        {
+            foreach (var (key, value) in parsed)
+            {
+                values[key] = value?.DeepClone();
+            }
+        }
 
-        return new AgentConfig().With(parsed);
+        return new AgentConfig().With(values);
     }
 
     /// <summary>
@@ -258,6 +263,7 @@ public sealed record AgentConfig
         {
             return raw switch
             {
+                JsonObject node => node.ToDictionary(pair => pair.Key, pair => (object?)pair.Value?.DeepClone(), StringComparer.Ordinal),
                 string text => ParseMapping(text),
                 IReadOnlyDictionary<string, object?> dict => dict,
                 IDictionary<object, object?> yamlMap => yamlMap.ToDictionary(
@@ -267,7 +273,13 @@ public sealed record AgentConfig
             };
         }
 
-        var text2 = raw as string ?? Convert.ToString(raw, CultureInfo.InvariantCulture)!;
+        // A YAML- or JSON-sourced scalar arrives as a JsonValue; read its literal text.
+        var text2 = raw switch
+        {
+            string s => s,
+            JsonValue value => value.GetValueKind() == JsonValueKind.String ? value.GetValue<string>() : value.ToJsonString(),
+            _ => Convert.ToString(raw, CultureInfo.InvariantCulture)!,
+        };
 
         if (underlying == typeof(string))
         {

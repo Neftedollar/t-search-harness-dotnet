@@ -2,14 +2,14 @@
 
 [![CI](https://github.com/Neftedollar/t-search-harness-dotnet/actions/workflows/ci.yml/badge.svg)](https://github.com/Neftedollar/t-search-harness-dotnet/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/v/TSearch.Harness.svg)](https://www.nuget.org/packages/TSearch.Harness)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/Neftedollar/t-search-harness-dotnet/blob/main/LICENSE)
 
 A C# port of the **[official T-Search harness](https://github.com/turbo-llm/t-search-harness)**,
 built on **Microsoft Agent Framework** (`Microsoft.Agents.AI`) and `Microsoft.Extensions.AI`.
 
 > **Unofficial community port.** Not affiliated with, endorsed by, or maintained by
 > T-Technologies / T-Bank AI Research. The upstream Python harness is the reference
-> implementation; this project tracks its behavior. See [NOTICE](NOTICE) for attribution.
+> implementation; this project tracks its behavior. See [NOTICE](https://github.com/Neftedollar/t-search-harness-dotnet/blob/main/NOTICE) for attribution.
 
 The round-based agentic-search retriever for the **T-Search** model
 ([model card](https://huggingface.co/t-tech/T-Search)). A session runs up to N rounds; each round
@@ -79,8 +79,21 @@ foreach (var doc in result.Documents)
 
 `RetrieveAsync` **does not throw** on model or backend failure — it returns a result whose
 `TerminationReason` is something other than `Finalized`, with `Documents` holding a best-effort
-fallback (possibly empty). Check it. A `CancellationToken` overload is available and *does*
-propagate `OperationCanceledException`.
+fallback (possibly empty). Check it.
+
+`RetrieveAsync` also takes optional per-call overrides and a cancellation token — all optional
+parameters on the one method, not overloads:
+
+```csharp
+var result = await agent.RetrieveAsync(
+    "your query",
+    maxResults: 20,        // overrides AgentConfig.MaxResults for this call
+    budgetTokens: 65536,   // overrides AgentConfig.BudgetTokens for this call
+    cancellationToken: ct);
+```
+
+Unlike every other failure mode, cancellation *does* propagate: you get an
+`OperationCanceledException`, not a partial result.
 
 Pass an `ILogger<RetrieverAgent>` as the fourth argument for per-round progress, budget state, and
 backend-failure warnings. A five-round session is dozens of LLM round-trips and can run for
@@ -309,5 +322,7 @@ tests/TSearch.Harness.Tests/
 
 ## License
 
-[Apache 2.0](LICENSE), matching the upstream harness. This is a derivative work; see
-[NOTICE](NOTICE) for what was copied and what was changed.
+[Apache 2.0](https://github.com/Neftedollar/t-search-harness-dotnet/blob/main/LICENSE), matching the
+upstream harness. This is a derivative work; see
+[NOTICE](https://github.com/Neftedollar/t-search-harness-dotnet/blob/main/NOTICE) for what was
+copied and what was changed.

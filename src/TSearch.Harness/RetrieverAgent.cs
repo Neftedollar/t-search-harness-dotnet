@@ -1,3 +1,7 @@
+// Portions of this file reproduce model-visible text from the t-search-harness project
+// (https://github.com/turbo-llm/t-search-harness), licensed under Apache-2.0. That text is the
+// operating point T-Search was trained against and must not be edited. See NOTICE.
+
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -596,6 +600,14 @@ public sealed class RetrieverAgent : AIAgent
             Tools = [.. tools.Select(tool => tool.Schema.Declaration)],
         };
 
+        // ChatOptions carries temperature/top_p as float, which would put 0.699999988079071 on the
+        // wire. Pass the configured doubles alongside so a parity-faithful client emits 0.7.
+        options.AdditionalProperties = new AdditionalPropertiesDictionary
+        {
+            ["temperature"] = _config.Temperature,
+            ["top_p"] = _config.TopP,
+        };
+
         foreach (var (key, value) in _config.SamplingExtra)
         {
             if (value is null)
@@ -611,9 +623,9 @@ public sealed class RetrieverAgent : AIAgent
             else if (s_extraBodySamplingKeys.Contains(key, StringComparer.Ordinal))
             {
                 recognized = true;
-                if (key == "top_k")
+                if (key == "top_k" && TryToDouble(value, out var topK))
                 {
-                    options.TopK = Convert.ToInt32(value, CultureInfo.InvariantCulture);
+                    options.TopK = (int)topK;
                 }
             }
 
@@ -622,7 +634,6 @@ public sealed class RetrieverAgent : AIAgent
                 // Also record it verbatim: top_k / min_p / repetition_penalty have no ChatOptions
                 // property, and TSearchChatClient reads this to put them on the wire the way
                 // Python's extra_body does.
-                options.AdditionalProperties ??= [];
                 options.AdditionalProperties[key] = value;
             }
             else
@@ -634,9 +645,35 @@ public sealed class RetrieverAgent : AIAgent
         return options;
     }
 
+    /// <summary>
+    /// Reads a sampling value as a number. Values can arrive as CLR primitives or, when they came
+    /// from YAML or JSON, as <see cref="JsonValue"/> nodes.
+    /// </summary>
+    private static bool TryToDouble(object value, out double result)
+    {
+        if (value is JsonValue node)
+        {
+            return double.TryParse(node.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture, out result);
+        }
+
+        if (value is IConvertible)
+        {
+            result = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+            return true;
+        }
+
+        result = 0;
+        return false;
+    }
+
     private static void ApplyTopLevelSampling(ChatOptions options, string key, object value)
     {
-        var number = Convert.ToSingle(value, CultureInfo.InvariantCulture);
+        if (!TryToDouble(value, out var parsed))
+        {
+            return;
+        }
+
+        var number = (float)parsed;
         switch (key)
         {
             case "temperature":

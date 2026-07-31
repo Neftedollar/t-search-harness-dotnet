@@ -50,6 +50,71 @@ public class WireFormatTests
     }
 
     [Fact]
+    public void ToolSchemaMatchesTheUpstreamFixtureOnTheWire()
+    {
+        var reference = JsonNode.Parse(
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "_schemas_reference.json")))!.AsObject();
+
+        var body = Body(HarnessOptions(), new ChatMessage(ChatRole.User, "q"));
+        var sent = body["tools"]!.AsArray()[0]!;
+
+        // Anchored directly on the Python harness's own fixture, so this cannot pass by comparing
+        // our output against our own loader.
+        Assert.True(
+            JsonNode.DeepEquals(reference["search_corpus"], sent),
+            $"wire schema diverges from the Python reference:\nexpected: {reference["search_corpus"]!.ToJsonString()}\nactual:   {sent.ToJsonString()}");
+    }
+
+    [Fact]
+    public void SamplingValuesGoOutAsNumbersWithPythonPrecision()
+    {
+        var options = HarnessOptions();
+        options.AdditionalProperties = new AdditionalPropertiesDictionary
+        {
+            ["temperature"] = 0.7,
+            ["top_p"] = 1.0,
+        };
+
+        var body = Body(options, new ChatMessage(ChatRole.User, "q"));
+
+        // Not just "a temperature key exists": narrowing the config double to ChatOptions' float
+        // and back would emit 0.699999988079071 here.
+        Assert.Equal("0.7", body["temperature"]!.ToJsonString());
+        Assert.Equal("1.0", PythonJson.Dumps(body["top_p"]));
+    }
+
+    [Fact]
+    public async Task SamplingExtraFromYamlReachesTheWireAsNumbers()
+    {
+        var config = AgentConfig.FromYamlText(
+            """
+            model: t-tech/T-Search
+            temperature: 0.35
+            sampling_extra:
+              top_k: 20
+              min_p: 0.05
+              repetition_penalty: 1.05
+            """);
+
+        var chat = new ScriptedChatClient([new ChatMessage(ChatRole.Assistant, "no tools")]);
+        var agent = new RetrieverAgent(
+            config with { MaxRounds = 1, FreeTextGuardLimit = 1 },
+            chat,
+            new EmptySearchClient());
+
+        await agent.RetrieveAsync("q");
+
+        var body = Body(chat.ObservedOptions.Single(), new ChatMessage(ChatRole.User, "q"));
+
+        // YAML scalars are untyped; left as strings they would go out quoted and a strict server
+        // would reject the request.
+        Assert.Equal("20", body["top_k"]!.ToJsonString());
+        Assert.Equal("0.05", body["min_p"]!.ToJsonString());
+        Assert.Equal("1.05", body["repetition_penalty"]!.ToJsonString());
+        Assert.Equal("0.35", body["temperature"]!.ToJsonString());
+    }
+
+    [Fact]
     public void ToolSchemaCarriesNoAdditionalPropertiesKey()
     {
         var body = Body(HarnessOptions(), new ChatMessage(ChatRole.User, "q"));

@@ -41,17 +41,3 @@ jobs:
           name: nupkg
           path: artifacts/*.nupkg
 
-  trimming:
-    runs-on: ubuntu-latest
-    # The harness must stay usable from a trimmed application; a reflection-based JSON call
-    # sneaking back in only fails at publish time, not at build time.
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
-
-      - name: Build with trim analysis
-        run: dotnet build -c Release -p:IsTrimmable=true

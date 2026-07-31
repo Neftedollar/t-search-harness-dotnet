@@ -19,7 +19,14 @@ reproduced here because the T-Search model's behavior depends on this exact text
         The system prompt and the round re-entry template.
 
     src/TSearch.Harness/Tools/schemas.yaml
-        The tool schemas, byte-identical to the upstream file.
+        The tool schemas, identical to the upstream file apart from an added
+        attribution header comment.
+
+    src/TSearch.Harness/ContextBuilder.cs
+        The round re-entry blocks and their placeholder text.
+
+    src/TSearch.Harness/RetrieverAgent.cs
+        The harness-issued user and error messages shown to the model.
 
     tests/TSearch.Harness.Tests/Fixtures/_system_prompt_reference.txt
     tests/TSearch.Harness.Tests/Fixtures/_schemas_reference.json
