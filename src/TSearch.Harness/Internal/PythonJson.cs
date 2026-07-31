@@ -148,12 +148,32 @@ internal static class PythonJson
         var isInteger = raw.AsSpan().IndexOfAny(".eE") < 0;
         if (isInteger)
         {
-            return raw;
+            // json.loads("-0") yields the int 0, which json.dumps writes without the sign.
+            return raw == "-0" ? "0" : raw;
         }
 
         return double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
             ? Repr(number)
             : raw;
+    }
+
+    /// <summary>
+    /// Rounds like Python's <c>round(value, digits)</c>: half-to-even against the number's exact
+    /// binary value, not against its shortest decimal rendering.
+    /// </summary>
+    /// <remarks>
+    /// <c>Math.Round(0.525, 2)</c> gives 0.52 because it rounds the shortest representation;
+    /// Python gives 0.53 because the stored double is fractionally above 0.525.
+    /// </remarks>
+    public static double Round(double value, int digits)
+    {
+        if (!double.IsFinite(value) || Math.Abs(value) > 7.9e28)
+        {
+            return Math.Round(value, digits, MidpointRounding.ToEven);
+        }
+
+        var exact = decimal.Parse(value.ToString("G17", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
+        return (double)Math.Round(exact, digits, MidpointRounding.ToEven);
     }
 
     /// <summary>Formats a float the way Python's <c>repr()</c> would, so <c>1.0</c> stays <c>1.0</c>.</summary>

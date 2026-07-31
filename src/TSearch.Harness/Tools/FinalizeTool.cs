@@ -96,7 +96,7 @@ internal sealed class FinalizeTool(AgentConfig config, ToolSchema schema) : Harn
                     "round targeting the unresolved concepts.",
                 ["covered_declared"] = JsonHelpers.ToJsonArray(coveredConcepts),
                 ["unresolved_declared"] = JsonHelpers.ToJsonArray(unresolvedConcepts),
-                ["unresolved_ratio"] = JsonHelpers.PyFloat(Math.Round(unresolvedRatio, 2)),
+                ["unresolved_ratio"] = JsonHelpers.PyFloat(PythonJson.Round(unresolvedRatio, 2)),
                 ["is_last_round"] = isLastRound,
             });
         }

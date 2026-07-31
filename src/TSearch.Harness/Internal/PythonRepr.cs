@@ -1,4 +1,6 @@
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace TSearch.Harness.Internal;
 
@@ -29,6 +31,31 @@ internal static class PythonRepr
         }
 
         return builder.Append(']').ToString();
+    }
+
+    /// <summary>
+    /// Renders a JSON node the way Python's <c>repr()</c> would, so a container reads
+    /// <c>[1, 2]</c> / <c>{'k': 1}</c> rather than in JSON spelling.
+    /// </summary>
+    public static string Node(JsonNode? node)
+    {
+        switch (node)
+        {
+            case null:
+                return "None";
+
+            case JsonArray array:
+                return "[" + string.Join(", ", array.Select(Node)) + "]";
+
+            case JsonObject obj:
+                return "{" + string.Join(", ", obj.Select(pair => $"{String(pair.Key)}: {Node(pair.Value)}")) + "}";
+
+            case JsonValue value when value.GetValueKind() == JsonValueKind.String:
+                return String(value.GetValue<string>());
+
+            default:
+                return JsonHelpers.PyStr(node);
+        }
     }
 
     /// <summary>Renders a single string as Python's <c>repr()</c> would.</summary>

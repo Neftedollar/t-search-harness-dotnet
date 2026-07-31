@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using TSearch.Harness.Internal;
 using TSearch.Harness.Tools;
@@ -165,6 +166,65 @@ public class PythonSemanticsTests
         // then carries the bare literal rather than throwing.
         Assert.Equal("Infinity", PythonJson.Dumps(JsonHelpers.PyFloat(double.PositiveInfinity)));
         Assert.Equal("NaN", PythonJson.Dumps(JsonHelpers.PyFloat(double.NaN)));
+    }
+
+    [Theory]
+    [InlineData(21, 40, "0.53")]
+    [InlineData(1, 3, "0.33")]
+    [InlineData(5, 9, "0.56")]
+    [InlineData(7, 15, "0.47")]
+    [InlineData(13, 24, "0.54")]
+    public void RoundingMatchesPython(int unresolved, int total, string expected)
+    {
+        // Python rounds the exact binary value; Math.Round rounds the shortest decimal, which
+        // reports 21/40 as 0.52 instead of 0.53 in a model-visible payload.
+        Assert.Equal(expected, PythonJson.Dumps(JsonHelpers.PyFloat(PythonJson.Round(unresolved / (double)total, 2))));
+    }
+
+    [Fact]
+    public void PyStrUsesPythonSpellingForContainersAndInfinities()
+    {
+        Assert.Equal("[1, 2]", JsonHelpers.PyStr(JsonNode.Parse("[1,2]")));
+        Assert.Equal("{'k': 1}", JsonHelpers.PyStr(JsonNode.Parse("""{"k":1}""")));
+        Assert.Equal("['a', 'b']", JsonHelpers.PyStr(JsonNode.Parse("""["a","b"]""")));
+
+        // str(float('inf')) is "inf"; only json.dumps spells it "Infinity".
+        Assert.Equal("inf", JsonHelpers.PyStr(JsonValue.Create(double.PositiveInfinity)));
+        Assert.Equal("-inf", JsonHelpers.PyStr(JsonValue.Create(double.NegativeInfinity)));
+        Assert.Equal("nan", JsonHelpers.PyStr(JsonValue.Create(double.NaN)));
+    }
+
+    [Fact]
+    public void NegativeZeroIntegerLosesItsSignLikePython()
+    {
+        // json.loads("-0") is the int 0, so json.dumps writes 0.
+        Assert.Equal("0", PythonJson.Dumps(JsonNode.Parse("-0")));
+
+        // The float stays signed, as in Python.
+        Assert.Equal("-0.0", PythonJson.Dumps(JsonNode.Parse("-0.0")));
+    }
+
+    [Fact]
+    public async Task SamplingExtraFromTheEnvironmentSurvivesToChatOptions()
+    {
+        var config = new AgentConfig { Model = "m" }.FromEnvironment(new Dictionary<string, string?>
+        {
+            ["RETRIEVER_AGENT_SAMPLING_EXTRA"] = """{"top_k": 20, "presence_penalty": 0.5, "min_p": 0.05}""",
+        });
+
+        var chat = new ScriptedChatClient([new ChatMessage(ChatRole.Assistant, "no tools")]);
+
+        // Regression guard: these values used to arrive as JsonNode and crash the numeric
+        // conversion before the request was ever built.
+        await new RetrieverAgent(
+            config with { MaxRounds = 1, FreeTextGuardLimit = 1 },
+            chat,
+            new EmptySearchClient()).RetrieveAsync("q");
+
+        var options = chat.ObservedOptions.Single();
+        Assert.Equal(20, options.TopK);
+        Assert.Equal(0.5f, options.PresencePenalty);
+        Assert.True(options.AdditionalProperties!.ContainsKey("min_p"));
     }
 
     [Fact]

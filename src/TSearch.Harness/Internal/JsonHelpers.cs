@@ -35,18 +35,31 @@ internal static class JsonHelpers
                 var raw = element.GetRawText();
                 // Python renders an integral JSON number as an int and a fractional one as a float.
                 return raw.Contains('.') || raw.Contains('e') || raw.Contains('E')
-                    ? PythonJson.Repr(element.GetDouble())
+                    ? PyFloatText(element.GetDouble())
                     : raw;
             }
 
             if (value.TryGetValue<double>(out var number))
             {
-                return PythonJson.Repr(number);
+                return PyFloatText(number);
             }
         }
 
-        return node.ToJsonString();
+        // Containers fall back to Python's repr spelling, not JSON's.
+        return PythonRepr.Node(node);
     }
+
+    /// <summary>
+    /// Formats a double the way Python's <c>str()</c> would. This differs from
+    /// <c>json.dumps</c> only for the non-finite values, which <c>str()</c> spells in lower case.
+    /// </summary>
+    private static string PyFloatText(double value) => value switch
+    {
+        double.PositiveInfinity => "inf",
+        double.NegativeInfinity => "-inf",
+        _ when double.IsNaN(value) => "nan",
+        _ => PythonJson.Repr(value),
+    };
 
     /// <summary>Reads a node as a double, the way Python's <c>float()</c> would, or fails.</summary>
     public static bool TryToDouble(JsonNode? node, out double result)
